@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VideoFlow — Infinite Video Gallery</title>
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a2e;
+            --accent: #6c63ff;
+            --accent-hover: #5a52d5;
+            --accent-glow: rgba(108, 99, 255, 0.3);
+            --text-primary: #f0f0f5;
+            --text-secondary: #8888a0;
+            --border: #2a2a3e;
+            --danger: #ff6b6b;
+            --success: #51cf66;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Header ── */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+        }
+
+        .header-inner {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            white-space: nowrap;
+        }
+
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--accent), #ff6b9d);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .logo span {
+            background: linear-gradient(135deg, var(--accent), #ff6b9d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .search-container {
+            flex: 1;
+            min-width: 250px;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .search-container input {
+            width: 100%;
+            padding: 12px 20px 12px 48px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-container input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .search-container input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            pointer-events: none;
+        }
+
+        .api-key-btn {
+            padding: 10px 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .api-key-btn:hover {
+            border-color: var(--accent);
+            color: var(--text-primary);
+        }
+
+        .api-key-btn.active {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        /* ── Tags ── */
+        .tags-bar {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 16px 24px 0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .tag:hover {
+            border-color: var(--accent);
+            color: var(--text-primary);
+            background: rgba(108, 99, 255, 0.1);
+        }
+
+        .tag.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        /* ── Status Bar ── */
+        .status-bar {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 16px 24px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .results-info {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .results-info strong {
+            color: var(--text-primary);
+        }
+
+        /* ── Video Grid ── */
+        .video-grid {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        /* ── Video Card ── */
+        .video-card {
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            opacity: 0;
+            transform: translateY(30px);
+            animation: cardIn 0.6s ease forwards;
+        }
+
+        .video-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--accent);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 30px var(--accent-glow);
+        }
+
+        @keyframes cardIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .video-card .thumb-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            overflow: hidden;
+            background: #111;
+        }
+
+        .video-card .thumb-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s ease, filter 0.3s ease;
+        }
+
+        .video-card:hover .thumb-wrapper img {
+            transform: scale(1.08);
+            filter: brightness(0.7);
+        }
+
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-card:hover .play-overlay {
+            opacity: 1;
+        }
+
+        .play-btn-circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: rgba(108, 99, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 30px rgba(108, 99, 255, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .play-btn-circle:hover {
+            transform: scale(1.15);
+        }
+
+        .play-btn-circle::after {
+            content: '';
+            display: block;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 10px 0 10px 18px;
+            border-color: transparent transparent transparent white;
+            margin-left: 4px;
+        }
+
+        .duration-badge {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            backdrop-filter: blur(8px);
+        }
+
+        .card-info {
+            padding: 14px 16px;
+        }
+
+        .card-info .video-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-info .video-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+        }
+
+        .card-info .video-user img {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .card-info .video-stats {
+            display: flex;
+            gap: 14px;
+            margin-top: 8px;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+        }
+
+        .card-info .video-stats span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* ── Loading Spinner ── */
+        .loader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            gap: 20px;
+        }
+
+        .loader.hidden {
+            display: none;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loader-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* ── Modal ── */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            width: 90%;
+            max-width: 1000px;
+            max-height: 90vh;
+            position: relative;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-content video {
+            width: 100%;
+            max-height: 80vh;
+            border-radius: 16px;
+            background: #000;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: -50px;
+            right: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-details {
+            padding: 16px 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .modal-details .modal-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .modal-details .modal-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .modal-details .modal-user img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+        }
+
+        .download-btn {
+            padding: 10px 24px;
+            border-radius: 10px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .download-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        /* ── API Key Modal ── */
+        .apikey-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .apikey-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .apikey-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px;
+            max-width: 480px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .apikey-box h2 {
+            font-size: 1.4rem;
+            margin-bottom: 8px;
+        }
+
+        .apikey-box p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .apikey-box a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .apikey-box a:hover {
+            text-decoration: underline;
+        }
+
+        .apikey-input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .apikey-input-row input {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .apikey-input-row input:focus {
+            border-color: var(--accent);
+        }
+
+        .apikey-input-row button {
+            padding: 12px 24px;
+            border-radius: 10px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .apikey-input-row button:hover {
+            background: var(--accent-hover);
+        }
+
+        .apikey-box .skip-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 8px;
+        }
+
+        .apikey-box .skip-btn:hover {
+            color: var(--text-primary);
+        }
+
+        /* ── Empty State ── */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+
+        .empty-state h2 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            max-width: 400px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* ── Error Toast ── */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--danger);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            z-index: 2000;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 10px 40px rgba(255, 107, 107, 0.3);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ── Scroll to top ── */
+        .scroll-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 50;
+            box-shadow: 0 8px 25px rgba(108, 99, 255, 0.4);
+        }
+
+        .scroll-top.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .scroll-top:hover {
+            transform: translateY(-3px);
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .header-inner {
+                gap: 12px;
+            }
+
+            .logo {
+                font-size: 1.2rem;
+            }
+
+            .search-container {
+                order: 3;
+                min-width: 100%;
+            }
+
+            .video-grid {
+                grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+                gap: 14px;
+                padding: 14px;
+            }
+
+            .tags-bar {
+                padding: 12px 14px 0;
+            }
+
+            .status-bar {
+                padding: 12px 14px 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .video-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Skeleton loading ── */
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-card) 25%, #22223a 50%, var(--bg-card) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .skeleton .skeleton-thumb {
+            width: 100%;
+            aspect-ratio: 16/10;
+        }
+
+        .skeleton .skeleton-info {
+            padding: 14px 16px;
+        }
+
+        .skeleton .skeleton-line {
+            height: 14px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .skeleton .skeleton-line:last-child {
+            width: 60%;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">▶</div>
+                <span>VideoFlow</span>
+            </div>
+            <div class="search-container">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="Search free videos... (e.g. nature, city, ocean)" autocomplete="off">
+            </div>
+            <button class="api-key-btn" id="apiKeyBtn" title="Set your Pexels API key">🔑 API Key</button>
+        </div>
+    </header>
+
+    <!-- Tags -->
+    <div class="tags-bar" id="tagsBar">
+        <div class="tag active" data-query="nature">🌿 Nature</div>
+        <div class="tag" data-query="ocean">🌊 Ocean</div>
+        <div class="tag" data-query="city">🏙️ City</div>
+        <div class="tag" data-query="animals">🦊 Animals</div>
+        <div class="tag" data-query="food">🍕 Food</div>
+        <div class="tag" data-query="space">🚀 Space</div>
+        <div class="tag" data-query="technology">💻 Technology</div>
+        <div class="tag" data-query="travel">✈️ Travel</div>
+        <div class="tag" data-query="music">🎵 Music</div>
+        <div class="tag" data-query="sports">⚽ Sports</div>
+    </div>
+
+    <!-- Status -->
+    <div class="status-bar">
+        <div class="results-info" id="resultsInfo">Loading videos...</div>
+    </div>
+
+    <!-- Video Grid -->
+    <div class="video-grid" id="videoGrid"></div>
+
+    <!-- Skeleton Loader -->
+    <div class="video-grid" id="skeletonGrid" style="display:none;">
+        <div class="skeleton"><div class="skeleton-thumb"></div><div class="skeleton-info"><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        <div class="skeleton"><div class="skeleton-thumb"></div><div class="skeleton-info"><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        <div class="skeleton"><div class="skeleton-thumb"></div><div class="skeleton-info"><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        <div class="skeleton"><div class="skeleton-thumb"></div><div class="skeleton-info"><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        <div class="skeleton"><div class="skeleton-thumb"></div><div class="skeleton-info"><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        <div class="skeleton"><div class="skeleton-thumb"></div><div class="skeleton-info"><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+    </div>
+
+    <!-- Infinite Scroll Loader -->
+    <div class="loader hidden" id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text">Loading more amazing videos...</div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state hidden" id="emptyState">
+        <div class="empty-icon">🎬</div>
+        <h2>No videos found</h2>
+        <p>Try a different search term or check your API key.</p>
+    </div>
+
+    <!-- Video Modal -->
+    <div class="modal-overlay" id="videoModal">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">✕</button>
+            <video id="modalVideo" controls playsinline></video>
+            <div class="modal-details">
+                <div>
+                    <div class="modal-title" id="modalTitle"></div>
+                    <div class="modal-user" id="modalUser"></div>
+                </div>
+                <a class="download-btn" id="downloadBtn" href="#" target="_blank" rel="noopener">⬇ Download</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Key Modal -->
+    <div class="apikey-modal" id="apiKeyModal">
+        <div class="apikey-box">
+            <h2>🔑 Pexels API Key</h2>
+            <p>
+                Get a free API key from
+                <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a>.
+                Sign up is free and takes 30 seconds!
+            </p>
+            <div class="apikey-input-row">
+                <input type="text" id="apiKeyInput" placeholder="Paste your API key here...">
+                <button id="apiKeySave">Save</button>
+            </div>
+            <button class="skip-btn" id="apiKeyClose">Close</button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Scroll to top -->
+    <button class="scroll-top" id="scrollTop">↑</button>
+
+    <script>
+        // ─── State ───
+        const state = {
+            apiKey: localStorage.getItem('pexels_api_key') || '',
+            query: 'nature',
+            page: 1,
+            perPage: 15,
+            loading: false,
+            hasMore: true,
+            totalResults: 0,
+            videos: [],
+        };
+
+        // ─── DOM Elements ───
+        const $ = (sel) => document.querySelector(sel);
+        const searchInput = $('#searchInput');
+        const videoGrid = $('#videoGrid');
+        const skeletonGrid = $('#skeletonGrid');
+        const loader = $('#loader');
+        const emptyState = $('#emptyState');
+        const resultsInfo = $('#resultsInfo');
+        const videoModal = $('#videoModal');
+        const modalVideo = $('#modalVideo');
+        const modalClose = $('#modalClose');
+        const modalTitle = $('#modalTitle');
+        const modalUser = $('#modalUser');
+        const downloadBtn = $('#downloadBtn');
+        const apiKeyBtn = $('#apiKeyBtn');
+        const apiKeyModal = $('#apiKeyModal');
+        const apiKeyInput = $('#apiKeyInput');
+        const apiKeySave = $('#apiKeySave');
+        const apiKeyClose = $('#apiKeyClose');
+        const toast = $('#toast');
+        const scrollTopBtn = $('#scrollTop');
+        const tagsBar = $('#tagsBar');
+
+        // ─── Init ───
+        function init() {
+            updateApiKeyBtn();
+            if (!state.apiKey) {
+                apiKeyModal.classList.add('active');
+            }
+            loadVideos();
+            setupEventListeners();
+        }
+
+        // ─── Event Listeners ───
+        function setupEventListeners() {
+            // Search
+            let searchTimeout;
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    const q = e.target.value.trim();
+                    if (q) {
+                        state.query = q;
+                        resetAndLoad();
+                        clearActiveTag();
+                    }
+                }, 500);
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    clearTimeout(searchTimeout);
+                    const q = e.target.value.trim();
+                    if (q) {
+                        state.query = q;
+                        resetAndLoad();
+                        clearActiveTag();
+                    }
+                }
+            });
+
+            // Tags
+            tagsBar.addEventListener('click', (e) => {
+                const tag = e.target.closest('.tag');
+                if (!tag) return;
+                const query = tag.dataset.query;
+                if (!query) return;
+                clearActiveTag();
+                tag.classList.add('active');
+                state.query = query;
+                searchInput.value = '';
+                resetAndLoad();
+            });
+
+            // Modal close
+            modalClose.addEventListener('click', closeModal);
+            videoModal.addEventListener('click', (e) => {
+                if (e.target === videoModal) closeModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                    closeApiKeyModal();
+                }
+            });
+
+            // API Key
+            apiKeyBtn.addEventListener('click', () => apiKeyModal.classList.add('active'));
+            apiKeySave.addEventListener('click', saveApiKey);
+            apiKeyInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') saveApiKey();
+            });
+            apiKeyClose.addEventListener('click', closeApiKeyModal);
+            apiKeyModal.addEventListener('click', (e) => {
+                if (e.target === apiKeyModal) closeApiKeyModal();
+            });
+
+            // Infinite scroll
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && !state.loading && state.hasMore) {
+                        loadMore();
+                    }
+                });
+            }, { rootMargin: '400px' });
+
+            observer.observe(loader);
+
+            // Scroll to top
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 600) {
+                    scrollTopBtn.classList.add('visible');
+                } else {
+                    scrollTopBtn.classList.remove('visible');
+                }
+            });
+            scrollTopBtn.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+
+        // ─── API Key ───
+        function saveApiKey() {
+            const key = apiKeyInput.value.trim();
+            if (key) {
+                state.apiKey = key;
+                localStorage.setItem('pexels_api_key', key);
+                updateApiKeyBtn();
+                closeApiKeyModal();
+                resetAndLoad();
+                showToast('✅ API key saved!');
+            }
+        }
+
+        function updateApiKeyBtn() {
+            if (state.apiKey) {
+                apiKeyBtn.classList.add('active');
+                apiKeyBtn.textContent = '🔑 Connected';
+            } else {
+                apiKeyBtn.classList.remove('active');
+                apiKeyBtn.textContent = '🔑 API Key';
+            }
+        }
+
+        function closeApiKeyModal() {
+            apiKeyModal.classList.remove('active');
+        }
+
+        // ─── Toast ───
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // ─── Tags ───
+        function clearActiveTag() {
+            document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+        }
+
+        // ─── Load Videos ───
+        async function loadVideos() {
+            if (!state.apiKey) {
+                showEmptyState('🔑 API Key Required', 'Please set your Pexels API key to browse free videos.');
+                return;
+            }
+
+            state.loading = true;
+            state.page = 1;
+            state.videos = [];
+            state.hasMore = true;
+
+            videoGrid.innerHTML = '';
+            skeletonGrid.style.display = 'grid';
+            emptyState.classList.add('hidden');
+            loader.classList.remove('hidden');
+            resultsInfo.textContent = 'Loading videos...';
+
+            try {
+                const data = await fetchVideos(state.query, state.page);
+                skeletonGrid.style.display = 'none';
+
+                if (!data || !data.videos || data.videos.length === 0) {
+                    showEmptyState('No videos found', `No results for "${state.query}". Try another search term.`);
+                    state.hasMore = false;
+                    return;
+                }
+
+                state.totalResults = data.total_results || 0;
+                state.videos = data.videos;
+                renderVideos(state.videos);
+                updateResultsInfo();
+                loader.classList.remove('hidden');
+
+            } catch (err) {
+                skeletonGrid.style.display = 'none';
+                console.error('Fetch error:', err);
+                if (err.message.includes('401')) {
+                    showEmptyState('Invalid API Key', 'Your Pexels API key is invalid. Click "API Key" to update it.');
+                } else {
+                    showEmptyState('Something went wrong', err.message || 'Check your internet connection and try again.');
+                }
+                state.hasMore = false;
+            }
+
+            state.loading = false;
+        }
+
+        async function loadMore() {
+            if (state.loading || !state.hasMore || !state.apiKey) return;
+
+            state.loading = true;
+            state.page++;
+            loader.classList.remove('hidden');
+
+            try {
+                const data = await fetchVideos(state.query, state.page);
+
+                if (!data || !data.videos || data.videos.length === 0) {
+                    state.hasMore = false;
+                    loader.classList.add('hidden');
+                    resultsInfo.textContent = `All ${state.totalResults.toLocaleString()} videos loaded`;
+                    return;
+                }
+
+                state.videos = [...state.videos, ...data.videos];
+                renderVideos(data.videos, state.videos.length - data.videos.length);
+                updateResultsInfo();
+
+            } catch (err) {
+                console.error('Load more error:', err);
+                showToast('⚠️ Failed to load more videos');
+                state.page--;
+            }
+
+            state.loading = false;
+        }
+
+        function resetAndLoad() {
+            state.page = 1;
+            state.videos = [];
+            state.hasMore = true;
+            loadVideos();
+        }
+
+        // ─── API Fetch ───
+        async function fetchVideos(query, page) {
+            const url = `https://api.pexels.com/v1/videos/search?query=${encodeURIComponent(query)}&per_page=${state.perPage}&page=${page}`;
+            const res = await fetch(url, {
+                headers: {
+                    'Authorization': state.apiKey,
+                },
+            });
+
+            if (!res.ok) {
+                const errText = await res.text();
+                throw new Error(`API Error ${res.status}: ${errText}`);
+            }
+
+            return res.json();
+        }
+
+        // ─── Render ───
+        function renderVideos(videos, startIndex = 0) {
+            videos.forEach((video, i) => {
+                const card = createVideoCard(video);
+                card.style.animationDelay = `${(i % state.perPage) * 0.08}s`;
+                videoGrid.appendChild(card);
+            });
+        }
+
+        function createVideoCard(video) {
+            const card = document.createElement('div');
+            card.className = 'video-card';
+
+            const thumb = video.image || '';
+            const duration = formatDuration(video.duration);
+            const title = video.user ? `Videos by ${video.user.name}` : 'Untitled';
+            const userImg = video.user ? video.user.url : '';
+            const userName = video.user ? video.user.name : 'Unknown';
+            const userPhoto = video.user && video.user.img ? video.user.img : '';
+
+            // Get best video file
+            const videoFiles = video.video_files || [];
+            let bestFile = videoFiles.find(f => f.quality === 'hd') ||
+                           videoFiles.find(f => f.quality === 'sd') ||
+                           videoFiles.find(f => f.quality === 'hls') ||
+                           videoFiles[0] || null;
+
+            card.innerHTML = `
+                <div class="thumb-wrapper">
+                    <img src="${thumb}" alt="${title}" loading="lazy">
+                    <div class="play-overlay">
+                        <div class="play-btn-circle"></div>
+                    </div>
+                    <div class="duration-badge">${duration}</div>
+                </div>
+                <div class="card-info">
+                    <div class="video-title">${title}</div>
+                    <div class="video-user">
+                        ${userPhoto ? `<img src="${userPhoto}" alt="${userName}">` : ''}
+                        <span>${userName}</span>
+                    </div>
+                    <div class="video-stats">
+                        <span>👁️ ${formatNumber(video.view_count || 0)} views</span>
+                        <span>❤️ ${formatNumber(video.likes || 0)} likes</span>
+                    </div>
+                </div>
+            `;
+
+            card.addEventListener('click', () => openModal(video));
+            return card;
+        }
+
+        // ─── Modal ───
+        function openModal(video) {
+            const videoFiles = video.video_files || [];
+            let bestFile = videoFiles.find(f => f.quality === 'hd') ||
+                           videoFiles.find(f => f.quality === 'sd') ||
+                           videoFiles.find(f => f.quality === 'hls') ||
+                           videoFiles[0] || null;
+
+            modalVideo.src = bestFile ? bestFile.link : '';
+            modalTitle.textContent = `Video by ${video.user ? video.user.name : 'Unknown'}`;
+            modalUser.innerHTML = video.user && video.user.img
+                ? `<img src="${video.user.img}" alt=""> <span>${video.user.name}</span>`
+                : `<span>${video.user ? video.user.name : 'Unknown'}</span>`;
+
+            if (bestFile) {
+                downloadBtn.href = bestFile.link;
+                downloadBtn.style.display = 'inline-flex';
+            } else {
+                downloadBtn.style.display = 'none';
+            }
+
+            videoModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            modalVideo.play().catch(() => {});
+        }
+
+        function closeModal() {
+            videoModal.classList.remove('active');
+            document.body.style.overflow = '';
+            modalVideo.pause();
+            modalVideo.src = '';
+        }
+
+        // ─── Helpers ───
+        function formatDuration(seconds) {
+            if (!seconds) return '0:00';
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        function updateResultsInfo() {
+            const loaded = state.videos.length;
+            const total = state.totalResults.toLocaleString();
+            resultsInfo.innerHTML = `Showing <strong>${loaded}</strong> of <strong>${total}</strong> videos for "${state.query}"`;
+        }
+
+        function showEmptyState(title, desc) {
+            videoGrid.innerHTML = '';
+            skeletonGrid.style.display = 'none';
+            loader.classList.add('hidden');
+            emptyState.classList.remove('hidden');
+            emptyState.querySelector('h2').textContent = title;
+            emptyState.querySelector('p').textContent = desc;
+            resultsInfo.textContent = '';
+        }
+
+        // ─── Start ───
+        init();
+    </script>
+</body>
+</html>
